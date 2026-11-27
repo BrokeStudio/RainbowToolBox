@@ -67,46 +67,6 @@ namespace Commands
     }
 
     /**
-     * @brief Compares two ASCII strings without case sensitivity.
-     * @param left First string.
-     * @param right Second string.
-     * @return true when both strings are equal.
-     */
-    bool equals_ignore_case(const std::string& left, const std::string& right)
-    {
-      if(left.size() != right.size()) {
-        return false;
-      }
-      for(size_t i = 0; i < left.size(); i++) {
-        char a = left[i];
-        char b = right[i];
-        if(a >= 'a' && a <= 'z') a -= 'a' - 'A';
-        if(b >= 'a' && b <= 'z') b -= 'a' - 'A';
-        if(a != b) return false;
-      }
-      return true;
-    }
-
-    /**
-     * @brief Finds a direct child by name.
-     * @param parent Node whose children are searched.
-     * @param name Entry name to find.
-     * @return Matching child, or nullptr.
-     */
-    Node* find_child(Node* parent, const std::string& name)
-    {
-      if(parent == nullptr) {
-        return nullptr;
-      }
-      for(std::unique_ptr<Node>& child : parent->children) {
-        if(equals_ignore_case(child->name, name)) {
-          return child.get();
-        }
-      }
-      return nullptr;
-    }
-
-    /**
      * @brief Splits an internal path into entry names.
      * @param path Internal path to split.
      * @return Ordered path components.
@@ -127,23 +87,6 @@ namespace Commands
     }
 
     /**
-     * @brief Finds an entry from its internal path.
-     * @param drive Drive used as the path root.
-     * @param path Internal entry path.
-     * @return Matching node, or nullptr.
-     */
-    Node* find_node(Node* drive, const std::string& path)
-    {
-      Node* current = drive;
-      std::vector<std::string> parts = split_path(normalize_path(path));
-      for(const std::string& part : parts) {
-        current = find_child(current, part);
-        if(current == nullptr) return nullptr;
-      }
-      return current;
-    }
-
-    /**
      * @brief Creates all missing folders in an internal path.
      * @param manager Tree manager used to create folders.
      * @param drive Drive used as the path root.
@@ -153,9 +96,11 @@ namespace Commands
     Node* create_folders(TreeManager& manager, Node* drive, const std::string& path)
     {
       Node* current = drive;
+      std::string current_path;
       std::vector<std::string> parts = split_path(normalize_path(path));
       for(const std::string& part : parts) {
-        Node* child = find_child(current, part);
+        current_path += "/" + part;
+        Node* child = manager.find_entry(drive, current_path);
         if(child == nullptr) {
           child = manager.create_folder(current, part);
         } else if(child->type != NodeType::Folder) {
@@ -267,7 +212,7 @@ namespace Commands
         std::string destination_name = source.filename().string();
         std::string parent_path = destination;
 
-        Node* existing_destination = find_node(drive, destination);
+        Node* existing_destination = manager.find_entry(drive, destination);
         if(existing_destination != nullptr && existing_destination->type == NodeType::Folder) {
           parent_path = destination;
         } else if(!options.add_destination.empty() && options.add_destination.back() != '/' && options.add_destination.back() != '\\') {
@@ -316,7 +261,7 @@ namespace Commands
       try {
         TreeManager manager;
         Node* drive = mount_image(manager, options.extract_image);
-        Node* file = find_node(drive, options.extract_path);
+        Node* file = manager.find_entry(drive, options.extract_path);
         if(file == nullptr || file->type != NodeType::File) {
           throw Error::EntryNotFound;
         }
@@ -338,7 +283,7 @@ namespace Commands
       try {
         TreeManager manager;
         Node* drive = mount_image(manager, options.remove_image);
-        Node* entry = find_node(drive, options.remove_path);
+        Node* entry = manager.find_entry(drive, options.remove_path);
         if(entry == nullptr || entry == drive) {
           throw Error::EntryNotFound;
         }

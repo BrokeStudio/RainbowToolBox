@@ -77,6 +77,7 @@ class TreeManager
 
   Node* get_tree() noexcept;
   const Node* get_tree() const noexcept;
+  Node* find_entry(Node* drive, const std::string& path) const;
 
   Node* mount_drive(std::string name, const std::filesystem::path& image_path);
   Node* create_drive(

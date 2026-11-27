@@ -140,6 +140,8 @@ Internal paths:
 
 Extensions are optional, may contain multiple dots and have no separate length limit.
 
+Name case is preserved. Names are case-sensitive in ESP flash images and case-insensitive in SD card images.
+
 Examples:
 
 ```text

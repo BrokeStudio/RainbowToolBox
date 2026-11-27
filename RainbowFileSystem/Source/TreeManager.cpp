@@ -60,6 +60,18 @@ namespace
     return true;
   }
 
+  /** @brief Compares entry names using the case rules of their target file system. */
+  bool entry_names_equal(
+    const Node& parent,
+    const std::string& left,
+    const std::string& right)
+  {
+    if(parent.drive != nullptr && parent.drive->image_target == ImageTarget::SdCard) {
+      return equals_ignore_ascii_case(left, right);
+    }
+    return left == right;
+  }
+
   /** @brief Returns whether a character is allowed in an internal path component. */
   bool is_valid_path_character(unsigned char character)
   {
@@ -256,6 +268,51 @@ const Node* TreeManager::get_tree() const noexcept
 }
 
 /**
+ * @brief Finds an entry by its complete internal path.
+ * @param drive Drive used as the path root.
+ * @param path Internal path, with either slash style accepted for convenience.
+ * @return Matching entry, the drive for the root path, or nullptr.
+ */
+Node* TreeManager::find_entry(Node* drive, const std::string& path) const
+{
+  if(drive == nullptr || drive->type != NodeType::Drive) {
+    return nullptr;
+  }
+
+  std::string normalized_path = path;
+  for(char& character : normalized_path) {
+    if(character == '\\') {
+      character = '/';
+    }
+  }
+  if(normalized_path.empty()) {
+    normalized_path = "/";
+  } else if(normalized_path.front() != '/') {
+    normalized_path.insert(normalized_path.begin(), '/');
+  }
+  while(normalized_path.size() > 1 && normalized_path.back() == '/') {
+    normalized_path.pop_back();
+  }
+
+  Node* current = drive;
+  std::size_t position = 1;
+  while(position < normalized_path.size()) {
+    const std::size_t separator = normalized_path.find('/', position);
+    const std::string name = normalized_path.substr(position, separator - position);
+    if(name.empty()) {
+      return nullptr;
+    }
+
+    current = find_child(*current, name);
+    if(current == nullptr || separator == std::string::npos) {
+      return current;
+    }
+    position = separator + 1;
+  }
+  return current;
+}
+
+/**
  * @brief Finds a direct child by name.
  * @param parent Parent node to search.
  * @param name Entry name to find.
@@ -264,7 +321,7 @@ const Node* TreeManager::get_tree() const noexcept
 Node* TreeManager::find_child(Node& parent, const std::string& name) const noexcept
 {
   for(const std::unique_ptr<Node>& child : parent.children) {
-    if(equals_ignore_ascii_case(child->name, name)) {
+    if(entry_names_equal(parent, child->name, name)) {
       return child.get();
     }
   }
