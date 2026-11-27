@@ -119,18 +119,6 @@ namespace
     return true;
   }
 
-  /** @brief Returns whether an encoded empty-folder entry acquired children while parsing. */
-  bool has_non_empty_folder_entry(const Node& parent)
-  {
-    for(const std::unique_ptr<Node>& child : parent.children) {
-      if((child->encoded_empty_folder && !child->children.empty()) ||
-        has_non_empty_folder_entry(*child)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   /** @brief Builds a child path from its parent path and entry name. */
   std::string join_entry_path(const Node& parent, const std::string& name)
   {
@@ -539,8 +527,7 @@ std::unique_ptr<Node> TreeManager::load_drive(
 
     if(type == 'D') {
       const std::string path = read_entry_path(image);
-      Node* folder = add_path(drive.get(), path, NodeType::Folder);
-      folder->encoded_empty_folder = true;
+      add_path(drive.get(), path, NodeType::Folder);
       continue;
     }
 
@@ -569,7 +556,7 @@ std::unique_ptr<Node> TreeManager::load_drive(
     throw Error::MalformedImage;
   }
 
-  if(image.peek() != EOF || has_non_empty_folder_entry(*drive)) {
+  if(image.peek() != EOF) {
     throw Error::MalformedImage;
   }
 
