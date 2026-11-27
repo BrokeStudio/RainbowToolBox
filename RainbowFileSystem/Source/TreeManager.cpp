@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <fstream>
 #include <limits>
 #include <ostream>
@@ -61,75 +60,48 @@ namespace
     return true;
   }
 
-  /** @brief Returns whether a character is allowed in an 8.3 name. */
-  bool is_valid_83_character(unsigned char character)
+  /** @brief Returns whether a character is allowed in an internal path component. */
+  bool is_valid_path_character(unsigned char character)
   {
     if((character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9')) {
       return true;
     }
 
-    constexpr char valid_special_characters[] = "$%'-_@~`!(){}^#&";
-    return std::find(
-             std::begin(valid_special_characters),
-             std::end(valid_special_characters) - 1,
-             static_cast<char>(character)) != std::end(valid_special_characters) - 1;
+    return character == '_' || character == '-' || character == '.';
   }
 
-  /** @brief Returns whether a complete internal path uses the 8.3 format. */
-  bool is_valid_83_path(const std::string& path)
+  /** @brief Returns whether a complete internal path follows the RNBWFS naming rules. */
+  bool is_valid_entry_path(const std::string& path)
   {
-    if(path.empty() || path.size() > FILE_MAX_PATH_LENGTH || path.front() != '/') {
+    if(path.size() < 2 || path.size() > INTERNAL_PATH_MAX_LENGTH ||
+      path.front() != '/' || path.back() == '/') {
       return false;
     }
 
     std::size_t position = 1;
-    if(position == path.size()) {
-      return false;
-    }
-
     while(position < path.size()) {
-      std::size_t name_length = 0;
-      std::size_t extension_length = 0;
-      bool has_dot = false;
+      const std::size_t component_start = position;
 
       while(position < path.size() && path[position] != '/') {
         const unsigned char character = static_cast<unsigned char>(path[position]);
-
-        if(character == '.') {
-          if(has_dot || name_length == 0) {
-            return false;
-          }
-          has_dot = true;
-        } else {
-          if(!is_valid_83_character(character)) {
-            return false;
-          }
-
-          if(!has_dot) {
-            if(name_length >= 8) {
-              return false;
-            }
-            name_length++;
-          } else {
-            if(extension_length >= 3) {
-              return false;
-            }
-            extension_length++;
-          }
+        if(!is_valid_path_character(character)) {
+          return false;
         }
-
         position++;
       }
 
-      if(name_length == 0 || (has_dot && extension_length == 0)) {
+      const std::size_t component_length = position - component_start;
+      if(component_length == 0 || component_length > PATH_COMPONENT_MAX_LENGTH) {
+        return false;
+      }
+
+      const std::string component = path.substr(component_start, component_length);
+      if(component == "." || component == ".." || component.back() == '.') {
         return false;
       }
 
       if(position < path.size()) {
         position++;
-        if(position == path.size() || path[position] == '/') {
-          return false;
-        }
       }
     }
 
@@ -175,13 +147,13 @@ namespace
   std::string read_entry_path(std::istream& image)
   {
     const int path_length = read_byte(image);
-    if(path_length == 0 || path_length > static_cast<int>(FILE_MAX_PATH_LENGTH)) {
+    if(path_length == 0 || path_length > static_cast<int>(INTERNAL_PATH_MAX_LENGTH)) {
       throw Error::MalformedImage;
     }
 
     std::string path(static_cast<std::size_t>(path_length), '\0');
     image.read(path.data(), static_cast<std::streamsize>(path.size()));
-    if(!image || !is_valid_83_path(path)) {
+    if(!image || !is_valid_entry_path(path)) {
       throw Error::MalformedImage;
     }
     return path;
@@ -190,7 +162,7 @@ namespace
   /** @brief Validates and writes one length-prefixed internal path. */
   void write_entry_path(std::ostream& image, const std::string& path)
   {
-    if(!is_valid_83_path(path)) {
+    if(!is_valid_entry_path(path)) {
       throw Error::InvalidPath;
     }
 
@@ -251,7 +223,7 @@ const char* get_error_message(Error error)
     case Error::UnsupportedImageVersion: return "Unsupported image version.";
     case Error::InvalidImageTarget: return "Invalid image target.";
     case Error::MalformedImage: return "Malformed image.";
-    case Error::InvalidPath: return "The name or path does not use the 8.3 format.";
+    case Error::InvalidPath: return "The name or path is invalid.";
     case Error::FileTooLarge: return "The file is too large.";
   }
 
@@ -350,7 +322,7 @@ bool TreeManager::can_update_entry_paths(
   const Node& node,
   const std::string& entry_path) const
 {
-  if(!is_valid_83_path(entry_path)) {
+  if(!is_valid_entry_path(entry_path)) {
     return false;
   }
 
@@ -623,7 +595,7 @@ Node* TreeManager::add_entry(Node* parent, const std::filesystem::path& source_p
 
   const std::string name = source_path.filename().string();
   const std::string entry_path = join_entry_path(*parent, name);
-  if(!is_valid_83_path(entry_path)) {
+  if(!is_valid_entry_path(entry_path)) {
     throw Error::InvalidPath;
   }
   if(find_child(*parent, name) != nullptr) {
@@ -669,7 +641,7 @@ Node* TreeManager::create_folder(Node* parent, const std::string& name)
   }
 
   const std::string entry_path = join_entry_path(*parent, name);
-  if(!is_valid_83_path(entry_path)) {
+  if(!is_valid_entry_path(entry_path)) {
     throw Error::InvalidPath;
   }
   if(find_child(*parent, name) != nullptr) {

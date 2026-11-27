@@ -7,7 +7,8 @@
 #include <string>
 #include <vector>
 
-constexpr std::size_t FILE_MAX_PATH_LENGTH = 247;
+constexpr std::size_t INTERNAL_PATH_MAX_LENGTH = 120;
+constexpr std::size_t PATH_COMPONENT_MAX_LENGTH = 19;
 
 enum class Error
 {

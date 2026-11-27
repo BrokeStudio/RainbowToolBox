@@ -131,8 +131,14 @@ Internal paths:
 
 - always begin with `/`
 - use `/` as separator
-- use case-insensitive 8.3 file and folder names
-- have a maximum encoded length of 247 bytes
+- contain one or more components and do not end with `/`
+- do not contain empty components and have no separate depth limit
+- have a maximum encoded length of 120 bytes, including separators
+- use components from 1 through 19 ASCII bytes
+- allow ASCII letters, digits, `_`, `-` and `.` in each component
+- do not use `.` or `..` as components and do not end a component with `.`
+
+Extensions are optional, may contain multiple dots and have no separate length limit.
 
 Examples:
 
