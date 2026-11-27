@@ -17,6 +17,7 @@ namespace Commands
     struct FileSystemOptions
     {
       std::string create_image;
+      std::string create_target;
       std::string list_image;
       std::string add_image;
       std::string add_source;
@@ -223,8 +224,11 @@ namespace Commands
     {
       try {
         std::filesystem::path image = options.create_image;
+        const ImageTarget image_target = options.create_target == "sd"
+          ? ImageTarget::SdCard
+          : ImageTarget::EspFlash;
         TreeManager manager;
-        manager.create_drive(image.filename().string(), image, ImageTarget::EspFlash);
+        manager.create_drive(image.filename().string(), image, image_target);
         std::cout << "File system image created: " << image.string() << std::endl;
         return 0;
       } catch(Error error) {
@@ -387,6 +391,9 @@ namespace Commands
 
     CLI::App* create = file_system->add_subcommand("create", "Create an empty RNBWFS image.");
     create->add_option("image", options.create_image, "Image file to create")->required();
+    create->add_option("-t,--target", options.create_target, "Image target (esp or sd)")
+      ->required()
+      ->check(CLI::IsMember({ "esp", "sd" }));
     create->callback([&command_result]() { command_result = create_image(); });
 
     CLI::App* list = file_system->add_subcommand("list", "Display the complete image tree.");

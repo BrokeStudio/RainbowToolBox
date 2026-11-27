@@ -545,9 +545,16 @@ Node* TreeManager::mount_drive(
 Node* TreeManager::create_drive(
   const std::string& name,
   const std::filesystem::path& image_path,
-  ImageTarget image_target)
+  ImageTarget image_target,
+  bool overwrite_existing)
 {
-  if(std::filesystem::exists(image_path)) {
+  for(const std::unique_ptr<Node>& child : root_.children) {
+    if(child->image_path == image_path) {
+      throw Error::FileAlreadyMounted;
+    }
+  }
+
+  if(std::filesystem::exists(image_path) && !overwrite_existing) {
     throw Error::EntryAlreadyExists;
   }
 

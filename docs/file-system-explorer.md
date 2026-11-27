@@ -15,6 +15,8 @@ The graphical explorer can:
 - extract files to the host file system
 - save modified images safely
 
+When creating an image, choose ESP flash or SD card from the **Create drive** submenu before selecting its destination file.
+
 RNBWFS images can also be mounted by dropping them on the application while the File System Explorer is selected.
 
 ## Command-line interface
@@ -22,7 +24,7 @@ RNBWFS images can also be mounted by dropping them on the application while the 
 The `filesystem` command is also available through the shorter `fs` alias:
 
 ```console
-RainbowToolbox fs create <image.fs>
+RainbowToolbox fs create <image.fs> --target <esp|sd>
 RainbowToolbox fs list <image.fs>
 RainbowToolbox fs add <image.fs> <source-file> [internal-path]
 RainbowToolbox fs mkdir <image.fs> <internal-path>
@@ -40,7 +42,13 @@ RainbowToolbox fs --help
 ### Create an image
 
 ```console
-RainbowToolbox fs create game.fs
+RainbowToolbox fs create game.esp.fs --target esp
+```
+
+The target is mandatory and selects either the ESP flash or SD card file system. For example, create an SD card image with:
+
+```console
+RainbowToolbox fs create game.sd.fs --target sd
 ```
 
 The image file name is used as its drive name. The command refuses to replace an existing file.

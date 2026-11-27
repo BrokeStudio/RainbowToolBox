@@ -81,7 +81,8 @@ class TreeManager
   Node* create_drive(
     const std::string& name,
     const std::filesystem::path& image_path,
-    ImageTarget image_target);
+    ImageTarget image_target,
+    bool overwrite_existing = false);
   bool unmount_drive(Node* drive, bool discard_changes = false);
   bool refresh();
   Node* add_entry(Node* parent, const std::filesystem::path& source_path);

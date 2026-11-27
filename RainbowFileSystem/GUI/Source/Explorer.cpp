@@ -44,6 +44,7 @@ namespace FileSystem
     char new_value[257] = "";
     Node* cur_node = NULL;
     Node* target_node = NULL;
+    ImageTarget image_target = ImageTarget::EspFlash;
   } command_t;
 
   // global vars
@@ -136,6 +137,7 @@ namespace FileSystem
     command.new_value[0] = '\0';
     command.cur_node = NULL;
     command.target_node = NULL;
+    command.image_target = ImageTarget::EspFlash;
   }
 
   /**
@@ -159,8 +161,16 @@ namespace FileSystem
           command.action = COMMAND_ACTIONS::REFRESH;
         }
 
-        if(ImGui::Selectable(ICON_FA_PLUS " Create drive")) {
-          command.action = COMMAND_ACTIONS::CREATE_DRIVE;
+        if(ImGui::BeginMenu(ICON_FA_PLUS " Create drive")) {
+          if(ImGui::MenuItem("ESP flash")) {
+            command.action = COMMAND_ACTIONS::CREATE_DRIVE;
+            command.image_target = ImageTarget::EspFlash;
+          }
+          if(ImGui::MenuItem("SD card")) {
+            command.action = COMMAND_ACTIONS::CREATE_DRIVE;
+            command.image_target = ImageTarget::SdCard;
+          }
+          ImGui::EndMenu();
         }
 
         if(ImGui::Selectable(ICON_FA_PLUG_CIRCLE_PLUS " Mount drive")) {
@@ -492,7 +502,8 @@ namespace FileSystem
             tree_manager.create_drive(
               file_dialog.selected_fn,
               file_dialog.selected_path,
-              ImageTarget::EspFlash);
+              command.image_target,
+              true);
           } else {
             tree_manager.mount_drive(file_dialog.selected_fn, file_dialog.selected_path);
           }
