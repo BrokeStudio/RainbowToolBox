@@ -41,7 +41,7 @@ namespace FileSystem
   {
     COMMAND_ACTIONS action = COMMAND_ACTIONS::IDLE;
     // std::string new_value = "";
-    char new_value[257] = "";
+    char new_value[PATH_COMPONENT_MAX_LENGTH + 1] = "";
     Node* cur_node = NULL;
     Node* target_node = NULL;
     ImageTarget image_target = ImageTarget::EspFlash;
@@ -244,18 +244,14 @@ namespace FileSystem
    */
   static int FilterFileName(ImGuiInputTextCallbackData* data)
   {
-    // Uppercase becomes lowercase
-    if(data->EventChar >= 'A' && data->EventChar <= 'Z') {
-      data->EventChar += 'a' - 'A';
+    const ImWchar character = data->EventChar;
+    if((character >= 'A' && character <= 'Z') ||
+      (character >= 'a' && character <= 'z') ||
+      (character >= '0' && character <= '9') ||
+      character == '_' || character == '-' || character == '.') {
       return 0;
     }
-
-    // forbidden characters
-    if(data->EventChar > 256 || strchr("<>:\"/\\|?*", (char)data->EventChar)) {
-      return 1;
-    }
-
-    return 0;
+    return 1;
   }
 
   /**
@@ -619,7 +615,12 @@ namespace FileSystem
         if(ImGui::IsWindowAppearing()) {
           ImGui::SetKeyboardFocusHere();
         }
-        ImGui::InputText("##folder_name", command.new_value, 257, ImGuiInputTextFlags_CallbackCharFilter, FilterFileName);
+        ImGui::InputText(
+          "##folder_name",
+          command.new_value,
+          sizeof(command.new_value),
+          ImGuiInputTextFlags_CallbackCharFilter,
+          FilterFileName);
         if(ImGui::Button("OK", popupButtonSize)) {
           validate = true;
         }
@@ -713,7 +714,12 @@ namespace FileSystem
         if(ImGui::IsWindowAppearing()) {
           ImGui::SetKeyboardFocusHere();
         }
-        ImGui::InputText("##name", command.new_value, 257, ImGuiInputTextFlags_CallbackCharFilter, FilterFileName);
+        ImGui::InputText(
+          "##name",
+          command.new_value,
+          sizeof(command.new_value),
+          ImGuiInputTextFlags_CallbackCharFilter,
+          FilterFileName);
         if(ImGui::IsItemDeactivated()) {
           if(ImGui::IsKeyPressed(ImGuiKey_Escape)) {
             cancel = true;
