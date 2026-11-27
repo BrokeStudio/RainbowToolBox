@@ -88,6 +88,21 @@ namespace FileSystem
   }
 
   /**
+   * @brief Returns the short display name associated with an image target.
+   *
+   * @param target Image target to convert.
+   * @return Name displayed next to a drive type.
+   */
+  const char* get_image_target_name(ImageTarget target)
+  {
+    switch(target) {
+      case ImageTarget::EspFlash: return "ESP";
+      case ImageTarget::SdCard: return "SD";
+    }
+    return "Unknown";
+  }
+
+  /**
    * @brief Checks whether a node belongs to a subtree.
    *
    * This is used to close the memory viewer before its node, or one of its
@@ -333,7 +348,11 @@ namespace FileSystem
         ImGui::TableNextColumn();
         ImGui::TextDisabled("--");
         ImGui::TableNextColumn();
-        ImGui::TextUnformatted(get_node_type_name(cur_node->type));
+        if(cur_node->type == NodeType::Drive) {
+          ImGui::Text("Drive (%s)", get_image_target_name(cur_node->image_target));
+        } else {
+          ImGui::TextUnformatted(get_node_type_name(cur_node->type));
+        }
 
         // render children if opened
         if(open) {
@@ -470,7 +489,10 @@ namespace FileSystem
       if(file_dialog.showFileDialog("Drive file", mode, dialog_size, "*.*")) {
         try {
           if(command.action == COMMAND_ACTIONS::CREATE_DRIVE) {
-            tree_manager.create_drive(file_dialog.selected_fn, file_dialog.selected_path);
+            tree_manager.create_drive(
+              file_dialog.selected_fn,
+              file_dialog.selected_path,
+              ImageTarget::EspFlash);
           } else {
             tree_manager.mount_drive(file_dialog.selected_fn, file_dialog.selected_path);
           }

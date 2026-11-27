@@ -19,12 +19,19 @@ enum class Error
   FailedToOpenDestination,
   UnknownImageFormat,
   UnsupportedImageVersion,
+  InvalidImageTarget,
   MalformedImage,
   InvalidPath,
   FileTooLarge
 };
 
 const char* get_error_message(Error error);
+
+enum class ImageTarget : std::uint8_t
+{
+  EspFlash = 0,
+  SdCard = 1
+};
 
 enum class NodeType
 {
@@ -47,6 +54,7 @@ struct Node
   std::string name;
   std::string entry_path;
   std::filesystem::path image_path;
+  ImageTarget image_target = ImageTarget::EspFlash;
   std::vector<std::uint8_t> data;
   std::vector<std::unique_ptr<Node>> children;
   bool modified = false;
@@ -70,7 +78,10 @@ class TreeManager
   const Node* get_tree() const noexcept;
 
   Node* mount_drive(std::string name, const std::filesystem::path& image_path);
-  Node* create_drive(const std::string& name, const std::filesystem::path& image_path);
+  Node* create_drive(
+    const std::string& name,
+    const std::filesystem::path& image_path,
+    ImageTarget image_target);
   bool unmount_drive(Node* drive, bool discard_changes = false);
   bool refresh();
   Node* add_entry(Node* parent, const std::filesystem::path& source_path);

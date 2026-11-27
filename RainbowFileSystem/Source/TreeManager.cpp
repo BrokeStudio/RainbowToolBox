@@ -198,16 +198,17 @@ namespace
     image.write(path.data(), static_cast<std::streamsize>(path.size()));
   }
 
-  /** @brief Writes the current RNBWFS signature and version. */
-  void write_image_header(std::ostream& image)
+  /** @brief Writes the current RNBWFS signature, version and target. */
+  void write_image_header(std::ostream& image, ImageTarget image_target)
   {
     image.write("RNBWFS", 6);
     image.put(static_cast<char>(0x1a));
     image.put(static_cast<char>(IMAGE_VERSION));
+    image.put(static_cast<char>(image_target));
   }
 
   /** @brief Reads and validates an RNBWFS image header. */
-  void check_image_header(std::istream& image)
+  ImageTarget read_image_header(std::istream& image)
   {
     constexpr char expected_signature[] = { 'R', 'N', 'B', 'W', 'F', 'S', static_cast<char>(0x1a) };
     for(char expected : expected_signature) {
@@ -219,6 +220,15 @@ namespace
     if(read_byte(image) != IMAGE_VERSION) {
       throw Error::UnsupportedImageVersion;
     }
+
+    const int target = read_byte(image);
+    if(target == static_cast<int>(ImageTarget::EspFlash)) {
+      return ImageTarget::EspFlash;
+    }
+    if(target == static_cast<int>(ImageTarget::SdCard)) {
+      return ImageTarget::SdCard;
+    }
+    throw Error::InvalidImageTarget;
   }
 
 } // namespace
@@ -239,6 +249,7 @@ const char* get_error_message(Error error)
     case Error::FailedToOpenDestination: return "Failed to write the destination file.";
     case Error::UnknownImageFormat: return "Unknown image format.";
     case Error::UnsupportedImageVersion: return "Unsupported image version.";
+    case Error::InvalidImageTarget: return "Invalid image target.";
     case Error::MalformedImage: return "Malformed image.";
     case Error::InvalidPath: return "The name or path does not use the 8.3 format.";
     case Error::FileTooLarge: return "The file is too large.";
@@ -446,7 +457,7 @@ std::unique_ptr<Node> TreeManager::load_drive(
     throw Error::FailedToOpenSource;
   }
 
-  check_image_header(image);
+  const ImageTarget image_target = read_image_header(image);
 
   auto drive = std::make_unique<Node>();
   drive->type = NodeType::Drive;
@@ -454,6 +465,7 @@ std::unique_ptr<Node> TreeManager::load_drive(
   drive->name = name;
   drive->entry_path = "/";
   drive->image_path = image_path;
+  drive->image_target = image_target;
 
   while(true) {
     const int marker = image.peek();
@@ -532,7 +544,8 @@ Node* TreeManager::mount_drive(
  */
 Node* TreeManager::create_drive(
   const std::string& name,
-  const std::filesystem::path& image_path)
+  const std::filesystem::path& image_path,
+  ImageTarget image_target)
 {
   if(std::filesystem::exists(image_path)) {
     throw Error::EntryAlreadyExists;
@@ -543,7 +556,7 @@ Node* TreeManager::create_drive(
     throw Error::FailedToOpenDestination;
   }
 
-  write_image_header(image);
+  write_image_header(image, image_target);
   image.put(static_cast<char>(0xff));
   image.close();
   if(!image) {
@@ -916,7 +929,7 @@ void TreeManager::save_drive(Node* drive)
       throw Error::FailedToOpenDestination;
     }
 
-    write_image_header(image);
+    write_image_header(image, drive->image_target);
     write_tree(image, *drive);
     image.put(static_cast<char>(0xff));
     image.close();

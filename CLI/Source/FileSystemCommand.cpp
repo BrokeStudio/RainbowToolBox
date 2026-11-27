@@ -224,7 +224,7 @@ namespace Commands
       try {
         std::filesystem::path image = options.create_image;
         TreeManager manager;
-        manager.create_drive(image.filename().string(), image);
+        manager.create_drive(image.filename().string(), image, ImageTarget::EspFlash);
         std::cout << "File system image created: " << image.string() << std::endl;
         return 0;
       } catch(Error error) {
