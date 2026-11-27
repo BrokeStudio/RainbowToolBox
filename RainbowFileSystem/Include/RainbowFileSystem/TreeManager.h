@@ -9,6 +9,7 @@
 
 constexpr std::size_t INTERNAL_PATH_MAX_LENGTH = 120;
 constexpr std::size_t PATH_COMPONENT_MAX_LENGTH = 19;
+constexpr std::uint32_t FILE_DATA_MAX_LENGTH = 2147483647u;
 
 enum class Error
 {

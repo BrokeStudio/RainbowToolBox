@@ -142,6 +142,8 @@ Extensions are optional, may contain multiple dots and have no separate length l
 
 Name case is preserved. Names are case-sensitive in ESP flash images and case-insensitive in SD card images.
 
+File data is limited to 2,147,483,647 bytes per file. Zero-length files are supported.
+
 Examples:
 
 ```text

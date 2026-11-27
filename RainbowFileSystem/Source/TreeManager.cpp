@@ -1,5 +1,4 @@
 #include <fstream>
-#include <limits>
 #include <ostream>
 #include <utility>
 
@@ -519,6 +518,9 @@ std::unique_ptr<Node> TreeManager::load_drive(
 
     if(type == 'F') {
       const std::uint32_t size = read_u32(image);
+      if(size > FILE_DATA_MAX_LENGTH) {
+        throw Error::FileTooLarge;
+      }
       const std::string path = read_entry_path(image);
       std::vector<std::uint8_t> data(size);
       if(size != 0) {
@@ -665,7 +667,7 @@ Node* TreeManager::add_entry(Node* parent, const std::filesystem::path& source_p
   }
 
   const std::streampos end_position = source.tellg();
-  if(end_position < 0 || static_cast<std::uint64_t>(end_position) > std::numeric_limits<std::uint32_t>::max()) {
+  if(end_position < 0 || static_cast<std::uint64_t>(end_position) > FILE_DATA_MAX_LENGTH) {
     throw Error::FileTooLarge;
   }
 
@@ -894,7 +896,7 @@ void TreeManager::extract_file(
  */
 void TreeManager::write_file(std::ostream& image, const Node& file) const
 {
-  if(file.data.size() > std::numeric_limits<std::uint32_t>::max()) {
+  if(file.data.size() > FILE_DATA_MAX_LENGTH) {
     throw Error::FileTooLarge;
   }
 
