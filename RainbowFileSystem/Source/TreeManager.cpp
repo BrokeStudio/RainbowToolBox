@@ -119,6 +119,18 @@ namespace
     return true;
   }
 
+  /** @brief Returns whether an encoded empty-folder entry acquired children while parsing. */
+  bool has_non_empty_folder_entry(const Node& parent)
+  {
+    for(const std::unique_ptr<Node>& child : parent.children) {
+      if((child->encoded_empty_folder && !child->children.empty()) ||
+        has_non_empty_folder_entry(*child)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** @brief Builds a child path from its parent path and entry name. */
   std::string join_entry_path(const Node& parent, const std::string& name)
   {
@@ -143,6 +155,24 @@ namespace
       value = (value << 8) | static_cast<std::uint32_t>(read_byte(image));
     }
     return value;
+  }
+
+  /** @brief Checks that the stream contains at least the requested data bytes. */
+  bool has_remaining_bytes(std::istream& image, std::uint32_t required_size)
+  {
+    const std::streampos data_position = image.tellg();
+    if(data_position < 0) {
+      return false;
+    }
+
+    image.seekg(0, std::ios::end);
+    const std::streampos end_position = image.tellg();
+    image.seekg(data_position);
+    if(!image || end_position < data_position) {
+      return false;
+    }
+
+    return static_cast<std::uint64_t>(end_position - data_position) >= required_size;
   }
 
   /** @brief Writes one big-endian unsigned 32-bit value. */
@@ -456,9 +486,6 @@ Node* TreeManager::add_path(
   const std::string name = path.substr(1);
   Node* existing = find_child(*parent, name);
   if(existing != nullptr) {
-    if(existing->type == NodeType::Folder && final_type == NodeType::Folder) {
-      return existing;
-    }
     throw Error::EntryAlreadyExists;
   }
 
@@ -512,7 +539,8 @@ std::unique_ptr<Node> TreeManager::load_drive(
 
     if(type == 'D') {
       const std::string path = read_entry_path(image);
-      add_path(drive.get(), path, NodeType::Folder);
+      Node* folder = add_path(drive.get(), path, NodeType::Folder);
+      folder->encoded_empty_folder = true;
       continue;
     }
 
@@ -522,6 +550,9 @@ std::unique_ptr<Node> TreeManager::load_drive(
         throw Error::FileTooLarge;
       }
       const std::string path = read_entry_path(image);
+      if(!has_remaining_bytes(image, size)) {
+        throw Error::MalformedImage;
+      }
       std::vector<std::uint8_t> data(size);
       if(size != 0) {
         image.read(
@@ -535,6 +566,10 @@ std::unique_ptr<Node> TreeManager::load_drive(
       continue;
     }
 
+    throw Error::MalformedImage;
+  }
+
+  if(image.peek() != EOF || has_non_empty_folder_entry(*drive)) {
     throw Error::MalformedImage;
   }
 

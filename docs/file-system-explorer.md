@@ -123,7 +123,7 @@ RainbowToolbox fs remove game.fs /levels --recursive
 RainbowToolbox fs validate game.fs
 ```
 
-The command checks the image signature, version, entry structure and data boundaries, then displays its file count, folder count and total file-data size.
+The command checks the image signature, version, target, entry structure, paths, conflicts and data boundaries. It also rejects missing end markers, non-empty encoded empty folders and trailing data, then displays the file count, folder count and total file-data size.
 
 ## Internal paths
 

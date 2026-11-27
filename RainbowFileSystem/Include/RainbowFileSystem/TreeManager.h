@@ -59,6 +59,7 @@ struct Node
   ImageTarget image_target = ImageTarget::EspFlash;
   std::vector<std::uint8_t> data;
   std::vector<std::unique_ptr<Node>> children;
+  bool encoded_empty_folder = false;
   bool modified = false;
 };
 
