@@ -29,6 +29,11 @@ Its main command families are:
   RainbowToolbox fs --help
   RainbowToolbox patch --help
 
+Example file system image creation:
+
+  RainbowToolbox fs create game.esp.fs --target esp
+  RainbowToolbox fs create game.sd.fs --target sd
+
 Example patch creation:
 
   RainbowToolbox patch rom-a.nes rom-b.nes -o update.rnbw

@@ -4,6 +4,8 @@ The File System Explorer creates, mounts and modifies RNBWFS images used to repr
 
 It is available from both the graphical application and the command-line interface.
 
+Images conventionally use `.esp.fs` for ESP flash content and `.sd.fs` for SD card content. The target is stored in the image header; it is not inferred from the file name.
+
 ## Graphical interface
 
 The graphical explorer can:
@@ -16,6 +18,8 @@ The graphical explorer can:
 - save modified images safely
 
 When creating an image, choose ESP flash or SD card from the **Create drive** submenu before selecting its destination file.
+
+Mounted drives display their target as **Drive (ESP)** or **Drive (SD)**. If an existing destination is selected during creation, the graphical file browser asks for confirmation before replacing it. An image that is already mounted cannot be replaced.
 
 RNBWFS images can also be mounted by dropping them on the application while the File System Explorer is selected.
 
@@ -56,7 +60,7 @@ The image file name is used as its drive name. The command refuses to replace an
 ### List an image
 
 ```console
-RainbowToolbox fs list game.fs
+RainbowToolbox fs list game.esp.fs
 ```
 
 The complete file-system tree is displayed with file sizes.
@@ -66,19 +70,19 @@ The complete file-system tree is displayed with file sizes.
 Add a file to the image root:
 
 ```console
-RainbowToolbox fs add game.fs config.bin
+RainbowToolbox fs add game.esp.fs config.bin
 ```
 
 Add it below an internal folder while keeping its host file name:
 
 ```console
-RainbowToolbox fs add game.fs level01.bin /levels/world1/
+RainbowToolbox fs add game.esp.fs level01.bin /levels/world1/
 ```
 
 Add it with a different internal path and name:
 
 ```console
-RainbowToolbox fs add game.fs config.bin /data/settings.bin
+RainbowToolbox fs add game.esp.fs config.bin /data/settings.bin
 ```
 
 Missing parent folders are created automatically.
@@ -86,7 +90,7 @@ Missing parent folders are created automatically.
 ### Create a folder
 
 ```console
-RainbowToolbox fs mkdir game.fs /levels/world1
+RainbowToolbox fs mkdir game.esp.fs /levels/world1
 ```
 
 All missing parent folders are created automatically.
@@ -96,34 +100,34 @@ All missing parent folders are created automatically.
 Extract using the internal file name in the current directory:
 
 ```console
-RainbowToolbox fs extract game.fs /data/config.bin
+RainbowToolbox fs extract game.esp.fs /data/config.bin
 ```
 
 Select a destination path:
 
 ```console
-RainbowToolbox fs extract game.fs /data/config.bin -o exported-config.bin
+RainbowToolbox fs extract game.esp.fs /data/config.bin -o exported-config.bin
 ```
 
 ### Remove an entry
 
 ```console
-RainbowToolbox fs remove game.fs /data/config.bin
+RainbowToolbox fs remove game.esp.fs /data/config.bin
 ```
 
 A non-empty folder requires the recursive option:
 
 ```console
-RainbowToolbox fs remove game.fs /levels --recursive
+RainbowToolbox fs remove game.esp.fs /levels --recursive
 ```
 
 ### Validate an image
 
 ```console
-RainbowToolbox fs validate game.fs
+RainbowToolbox fs validate game.esp.fs
 ```
 
-The command checks the image signature, version, target, entry structure, paths, conflicts and data boundaries. It also rejects missing end markers, non-empty encoded empty folders and trailing data, then displays the file count, folder count and total file-data size.
+The command checks the image signature, version, target, entry structure, paths, conflicts and data boundaries. It also rejects missing end markers, folder entries that are not actually empty and trailing data, then displays the file count, folder count and total file-data size.
 
 ## Internal paths
 
@@ -154,8 +158,8 @@ Examples:
 
 ## Safe image updates
 
-Commands that modify an existing image rebuild it through a temporary file. The original image is renamed to a backup before the temporary image takes its place. If finalization fails, the original image is restored.
+The GUI and CLI rebuild modified images through a temporary file. The original image is renamed to a backup before the temporary image takes its place. If finalization fails, the original image is restored.
 
 ## RNBWFS file format
 
-The binary image layout, entry encoding, internal path rules and validation requirements are documented separately in the [Rainbow file system image format specification](rainbow-file-system-format.md).
+The binary image layout, entry encoding, internal path rules and validation requirements are documented in the [official Rainbow file system image format specification](https://github.com/BrokeStudio/rainbow-net/blob/master/NES/rainbow-file-system-format.md).

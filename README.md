@@ -10,7 +10,7 @@ Rainbow Toolbox provides graphical and command-line tools for developing games a
 
 ### File System Explorer
 
-Create, mount, inspect and modify Rainbow file system images from the graphical application or command line.
+Create, mount, inspect and modify ESP flash (`.esp.fs`) and SD card (`.sd.fs`) images from the graphical application or command line.
 
 ```console
 RainbowToolbox fs --help
